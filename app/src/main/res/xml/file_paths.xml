@@ -3,4 +3,6 @@
     <cache-path
         name="shared_roasts"
         path="shared_roasts" />
+    <cache-path name="cache_root" path="." />
+
 </paths>

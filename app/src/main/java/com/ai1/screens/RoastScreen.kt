@@ -1,4 +1,4 @@
-package com.ai1
+package com.ai1.screens
 
 import android.content.Context
 import android.content.Intent
@@ -52,6 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.ai1.models.Style
+import com.ai1.viewmodel.ParsedRoast
+import com.ai1.viewmodel.RoastUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -148,12 +151,26 @@ fun RoastScreen(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = "Error: $error",
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = onRoastClick,
+                        enabled = !uiState.isLoading
+                    ) {
+                        Text("Retry")
+                    }
+                }
             }
         }
 

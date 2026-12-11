@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -19,11 +19,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ai1.screens.DeviceScreen
+import com.ai1.screens.GeminiScreen
+import com.ai1.screens.MockInterviewRoot
+import com.ai1.screens.RoastScreen
+import com.ai1.screens.SamplingScreen
+import com.ai1.screens.SummarizerScreen
 import com.ai1.ui.theme.Ai1Theme
-import com.google.firebase.Firebase
-import com.google.firebase.appcheck.appCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
-import com.google.firebase.initialize
+import com.ai1.viewmodel.DeviceViewModel
+import com.ai1.viewmodel.GeminiViewModel
+import com.ai1.viewmodel.InterviewViewModel
+import com.ai1.viewmodel.RoastViewModel
+import com.ai1.viewmodel.SamplingViewModel
+import com.ai1.viewmodel.SummarizerViewModel
 
 class MainActivity : ComponentActivity() {
 
@@ -31,20 +39,16 @@ class MainActivity : ComponentActivity() {
     private val samplingViewModel: SamplingViewModel by viewModels()
     private val roastViewModel: RoastViewModel by viewModels()
     private val interviewViewModel: InterviewViewModel by viewModels()
+    private val deviceViewModel: DeviceViewModel by viewModels()
+    private val summarizerViewModel: SummarizerViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        Firebase.initialize(this)
-        Firebase.appCheck.installAppCheckProviderFactory(
-            DebugAppCheckProviderFactory.getInstance() // use PlayIntegrityAppCheckProviderFactory for release
-        )
-
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(3) }
-                val tabs = listOf("Ask Gemini", "Sampling", "Roast", "Interview")
+                var selectedTab by rememberSaveable { mutableIntStateOf(5) }
+                val tabs = listOf("Ask Gemini", "Sampling", "Roast", "Interview", "Device", "Summarise")
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(
@@ -94,7 +98,7 @@ class MainActivity : ComponentActivity() {
                                     onRoastClick = roastViewModel::roastCode
                                 )
                             }
-                            else -> {
+                            3 -> {
                                 val interviewState by interviewViewModel.uiState.collectAsState()
                                 MockInterviewRoot(
                                     uiState = interviewState,
@@ -105,6 +109,20 @@ class MainActivity : ComponentActivity() {
                                     onSubmitAnswer = interviewViewModel::submitAnswer,
                                     onRetryClick = interviewViewModel::retryLastAction,
                                     onNewInterviewClick = interviewViewModel::resetToSetup
+                                )
+                            }
+                            4 -> {
+                                val deviceState by deviceViewModel.uiState.collectAsState()
+                                DeviceScreen(uiState = deviceState)
+                            }
+                            else -> {
+                                val summarizerState by summarizerViewModel.uiState.collectAsState()
+                                SummarizerScreen(
+                                    uiState = summarizerState,
+                                    onArticleChange = summarizerViewModel::onArticleChange,
+                                    onCloudAllowedChange = summarizerViewModel::onCloudAllowedChange,
+                                    onSummarizeClick = summarizerViewModel::summarize,
+                                    onCancelClick = summarizerViewModel::cancel
                                 )
                             }
                         }

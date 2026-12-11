@@ -1,7 +1,13 @@
-package com.ai1
+package com.ai1.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ai1.models.Style
+import com.ai1.models.isOnline
+import com.ai1.models.roastModelFor
+import com.ai1.models.toAiError
+import com.ai1.models.withRetryStream
 import com.google.firebase.ai.GenerativeModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -27,10 +33,10 @@ data class RoastUiState(
     val errorMessage: String? = null
 )
 
-class RoastViewModel : ViewModel() {
+class RoastViewModel(application: Application) : AndroidViewModel(application) {
 
     private val models: Map<Style, GenerativeModel> =
-        Style.entries.associateWith { style -> modelFor(style) }
+        Style.entries.associateWith { style -> roastModelFor(style) }
 
     private val _uiState = MutableStateFlow(RoastUiState())
     val uiState: StateFlow<RoastUiState> = _uiState.asStateFlow()
@@ -49,6 +55,11 @@ class RoastViewModel : ViewModel() {
         val code = _uiState.value.codeInput.trim()
         if (code.isEmpty() || _uiState.value.isLoading) return
 
+        if (!getApplication<Application>().isOnline()) {
+            _uiState.update { it.copy(errorMessage = "No internet. Connect and tap Retry.") }
+            return
+        }
+
         val model = models.getValue(_uiState.value.selectedStyle)
 
         roastJob?.cancel()
@@ -64,15 +75,18 @@ class RoastViewModel : ViewModel() {
             }
 
             try {
-                model.generateContentStream(code).collect { chunk ->
-                    val chunkText = chunk.text
-                    if (!chunkText.isNullOrEmpty()) {
-                        _uiState.update { state ->
-                            val updatedReply = state.rawReply + chunkText
-                            state.copy(
-                                rawReply = updatedReply,
-                                parsedRoast = parseRoastReply(updatedReply)
-                            )
+                withRetryStream { onFirstToken ->
+                    model.generateContentStream(code).collect { chunk ->
+                        val chunkText = chunk.text
+                        if (!chunkText.isNullOrEmpty()) {
+                            onFirstToken()
+                            _uiState.update { state ->
+                                val updatedReply = state.rawReply + chunkText
+                                state.copy(
+                                    rawReply = updatedReply,
+                                    parsedRoast = parseRoastReply(updatedReply)
+                                )
+                            }
                         }
                     }
                 }
@@ -87,11 +101,11 @@ class RoastViewModel : ViewModel() {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Failed to roast code."
+                        errorMessage = e.toAiError().message
                     )
                 }
             }

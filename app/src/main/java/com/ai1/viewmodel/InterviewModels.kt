@@ -1,4 +1,4 @@
-package com.ai1
+package com.ai1.viewmodel
 
 sealed interface InterviewScreenState {
     data object Setup : InterviewScreenState

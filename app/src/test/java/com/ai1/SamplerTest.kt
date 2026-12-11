@@ -1,5 +1,9 @@
 package com.ai1
 
+import com.ai1.models.pick
+import com.ai1.models.probabilities
+import com.ai1.models.scores
+import com.ai1.models.shortlist
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

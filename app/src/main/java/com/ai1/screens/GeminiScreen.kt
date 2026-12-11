@@ -1,4 +1,4 @@
-package com.ai1
+package com.ai1.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,15 +21,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
+import com.ai1.viewmodel.GeminiUiState
 
 @Composable
 fun GeminiScreen(
     uiState: GeminiUiState,
     onPromptChange: (String) -> Unit,
     onSendClick: () -> Unit,
-    onCancelClick:() -> Unit,
+    onCancelClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -80,7 +80,7 @@ fun GeminiScreen(
             ) {
                 CircularProgressIndicator()
                 Text(
-                    text = if (uiState.reply == null)"Waiting for Gemini..." else "Streaming reply...",
+                    text = if (uiState.reply == null) "Waiting for Gemini..." else "Streaming reply...",
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
@@ -93,12 +93,26 @@ fun GeminiScreen(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = "Error: $error",
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = error,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = onSendClick,
+                        enabled = !uiState.isLoading
+                    ) {
+                        Text("Retry")
+                    }
+                }
             }
         }
 
@@ -134,7 +148,7 @@ fun GeminiScreen(
                         Spacer(modifier = Modifier.height(20.dp))
                         val ttftText = uiState.ttftMs?.let { "$it ms" } ?: "..."
                         val totalText = uiState.totalSeconds?.let {
-                            String.format(java.util.Locale.US, "%.2f s",it)
+                            String.format(java.util.Locale.US, "%.2f s", it)
                         } ?: "..."
 
                         Text(

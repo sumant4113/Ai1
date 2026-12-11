@@ -1,4 +1,10 @@
-package com.ai1
+package com.ai1.models
+
+import com.ai1.viewmodel.InterviewMessage
+import com.ai1.viewmodel.InterviewScreenState
+import com.ai1.viewmodel.InterviewUiState
+import com.ai1.viewmodel.MessageSender
+import com.ai1.viewmodel.ScorecardResult
 
 object FakeInterview {
     val sampleState = InterviewUiState(
@@ -10,10 +16,22 @@ object FakeInterview {
         totalCostUsd = 0.0009,
         requestTokenHistory = listOf(350, 420, 470),
         messages = listOf(
-            InterviewMessage(MessageSender.INTERVIEWER, "How do you keep state when the screen rotates?"),
-            InterviewMessage(MessageSender.USER, "I'd use rememberSaveable for UI state, and a ViewModel for the rest."),
-            InterviewMessage(MessageSender.INTERVIEWER, "You said a ViewModel. What happens to it if the system kills your app?"),
-            InterviewMessage(MessageSender.USER, "It's lost, so I'd save the ID in SavedStateHandle.")
+            InterviewMessage(
+                MessageSender.INTERVIEWER,
+                "How do you keep state when the screen rotates?"
+            ),
+            InterviewMessage(
+                MessageSender.USER,
+                "I'd use rememberSaveable for UI state, and a ViewModel for the rest."
+            ),
+            InterviewMessage(
+                MessageSender.INTERVIEWER,
+                "You said a ViewModel. What happens to it if the system kills your app?"
+            ),
+            InterviewMessage(
+                MessageSender.USER,
+                "It's lost, so I'd save the ID in SavedStateHandle."
+            )
         )
     )
 

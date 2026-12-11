@@ -1,10 +1,6 @@
-package com.ai1
+package com.ai1.models
 
-import android.R.attr.text
-import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 
 val persona = """
@@ -34,20 +30,14 @@ val examples = """
 
 enum class Style { PLAIN, PERSONA, EXAMPLES }
 
-fun modelFor(style: Style): GenerativeModel {
+fun roastModelFor(style: Style): GenerativeModel {
     val instruction = when (style) {
         Style.PLAIN -> null
         Style.PERSONA -> persona
         Style.EXAMPLES -> persona + "\n\n" + examples
     }
-    return Firebase.ai(backend = GenerativeBackend.googleAI())
-        .generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            systemInstruction = instruction?.let { content { text(it) } },
-        )
+    return createSafeModel(
+        modelName = "gemini-3.5-flash-lite",
+        systemInstruction = instruction?.let { content { text(it) } }
+    )
 }
-
-//fun loadUsers() {
-//    Thread.sleep(5000) // wait for the API
-//    textView.text = users!!.toString()
-//}

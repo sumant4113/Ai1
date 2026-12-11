@@ -1,4 +1,4 @@
-package com.ai1
+package com.ai1.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ai1.viewmodel.SamplingUiState
+import com.ai1.viewmodel.WordBarItem
 import java.util.Locale
 import kotlin.math.roundToInt
 

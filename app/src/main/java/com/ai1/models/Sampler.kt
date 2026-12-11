@@ -1,4 +1,4 @@
-package com.ai1
+package com.ai1.models
 
 import kotlin.math.exp
 import kotlin.random.Random

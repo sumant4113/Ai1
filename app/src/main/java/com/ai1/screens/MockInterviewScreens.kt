@@ -1,4 +1,4 @@
-package com.ai1
+package com.ai1.screens
 
 import android.content.Context
 import android.content.Intent
@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.InfiniteTransition
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -56,6 +57,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -77,6 +80,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import com.ai1.models.FakeInterview
+import com.ai1.viewmodel.InterviewMessage
+import com.ai1.viewmodel.InterviewScreenState
+import com.ai1.viewmodel.InterviewUiState
+import com.ai1.viewmodel.MessageSender
+import com.ai1.viewmodel.ScorecardResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -412,7 +421,7 @@ private fun TokenMeterBar(
     Card(
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = NotebookTheme.cardColor()),
-        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(NotebookTheme.borderColor())),
+        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(NotebookTheme.borderColor())),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -506,7 +515,7 @@ private fun ThreeAnimatedDots() {
 }
 
 @Composable
-private fun androidx.compose.animation.core.InfiniteTransition.animateDot(delay: Int) =
+private fun InfiniteTransition.animateDot(delay: Int) =
     animateFloat(
         initialValue = 0.2f,
         targetValue = 1f,
@@ -635,7 +644,7 @@ fun ScorecardScreen(
                 onClick = onNewInterviewClick,
                 shape = RoundedCornerShape(16.dp),
                 border = ButtonDefaults.outlinedButtonBorder.copy(
-                    brush = androidx.compose.ui.graphics.SolidColor(NotebookTheme.Primary)
+                    brush = SolidColor(NotebookTheme.Primary)
                 ),
                 modifier = Modifier
                     .weight(1f)
@@ -663,7 +672,7 @@ private fun ShareableScorecardCard(
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = NotebookTheme.cardColor()),
-        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(NotebookTheme.borderColor())),
+        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(NotebookTheme.borderColor())),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -875,7 +884,7 @@ fun PreviewSetupLight() {
 @Preview(name = "Setup - Dark", showBackground = true)
 @Composable
 fun PreviewSetupDark() {
-    MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+    MaterialTheme(colorScheme = darkColorScheme()) {
         MockInterviewRoot(
             uiState = InterviewUiState(),
             onTopicSelected = {},
@@ -907,7 +916,7 @@ fun PreviewInterviewLight() {
 @Preview(name = "Interview - Dark", showBackground = true)
 @Composable
 fun PreviewInterviewDark() {
-    MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+    MaterialTheme(colorScheme = darkColorScheme()) {
         MockInterviewRoot(
             uiState = FakeInterview.sampleState,
             onTopicSelected = {},
@@ -939,7 +948,7 @@ fun PreviewScorecardLight() {
 @Preview(name = "Scorecard - Dark", showBackground = true)
 @Composable
 fun PreviewScorecardDark() {
-    MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+    MaterialTheme(colorScheme = darkColorScheme()) {
         MockInterviewRoot(
             uiState = FakeInterview.sampleScorecardState,
             onTopicSelected = {},

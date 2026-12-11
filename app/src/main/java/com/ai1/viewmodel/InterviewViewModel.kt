@@ -1,7 +1,14 @@
-package com.ai1
+package com.ai1.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ai1.models.Interview
+import com.ai1.models.Memory
+import com.ai1.models.isOnline
+import com.ai1.models.modelFor
+import com.ai1.models.toAiError
+import com.ai1.models.usage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class InterviewViewModel : ViewModel() {
+class InterviewViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(InterviewUiState())
     val uiState: StateFlow<InterviewUiState> = _uiState.asStateFlow()
@@ -30,6 +37,11 @@ class InterviewViewModel : ViewModel() {
     }
 
     fun startInterview() {
+        if (!getApplication<Application>().isOnline()) {
+            _uiState.update { it.copy(errorMessage = "No internet. Connect and tap Retry.") }
+            return
+        }
+
         val topic = _uiState.value.selectedTopic
         val level = _uiState.value.selectedLevel
 
@@ -73,11 +85,11 @@ class InterviewViewModel : ViewModel() {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Failed to start interview."
+                        errorMessage = e.toAiError().message
                     )
                 }
             }
@@ -88,6 +100,11 @@ class InterviewViewModel : ViewModel() {
         val answer = _uiState.value.typedAnswer.trim()
         val interview = currentInterview
         if (answer.isEmpty() || _uiState.value.isLoading || interview == null) return
+
+        if (!getApplication<Application>().isOnline()) {
+            _uiState.update { it.copy(errorMessage = "No internet. Connect and tap Retry.") }
+            return
+        }
 
         val questionNum = _uiState.value.currentQuestionIndex
         val formattedMessage = "Answer $questionNum of 5: $answer"
@@ -150,11 +167,11 @@ class InterviewViewModel : ViewModel() {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.localizedMessage ?: "Failed to send answer. Please retry."
+                        errorMessage = e.toAiError().message
                     )
                 }
             }

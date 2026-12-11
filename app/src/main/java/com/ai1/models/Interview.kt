@@ -1,11 +1,8 @@
-package com.ai1
+package com.ai1.models
 
-import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
-import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.Content
 import com.google.firebase.ai.type.GenerateContentResponse
-import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 
 fun interviewer(topic: String, level: String) = """
@@ -25,11 +22,10 @@ fun interviewer(topic: String, level: String) = """
 """.trimIndent()
 
 fun modelFor(topic: String, level: String): GenerativeModel =
-    Firebase.ai(backend = GenerativeBackend.googleAI())
-        .generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            systemInstruction = content { text(interviewer(topic, level)) },
-        )
+    createSafeModel(
+        modelName = "gemini-3.5-flash-lite",
+        systemInstruction = content { text(interviewer(topic, level)) }
+    )
 
 enum class Memory { FULL, LAST_3 }
 
@@ -39,9 +35,11 @@ class Interview(private val model: GenerativeModel) {
     suspend fun ask(message: String, memory: Memory): GenerateContentResponse {
         val visible = when (memory) {
             Memory.FULL -> history.toList()
-            Memory.LAST_3 -> history.takeLast(6) // 3 messages + 3 replies
+            Memory.LAST_3 -> history.takeLast(6)
         }
-        return model.startChat(visible).sendMessage(message)
+        return withRetry {
+            model.startChat(visible).sendMessage(message)
+        }
     }
 
     fun remember(message: String, reply: GenerateContentResponse) {
@@ -54,7 +52,6 @@ class Interview(private val model: GenerativeModel) {
 }
 
 data class Usage(val input: Int, val output: Int) {
-    // gemini-3.5-flash-lite pricing tier
     val usd: Double get() = (input * 0.30 + output * 2.50) / 1_000_000.0
 }
 
