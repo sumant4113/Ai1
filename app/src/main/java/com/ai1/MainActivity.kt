@@ -19,19 +19,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.GeminiScreen
+import com.ai1.screens.LocalChatScreen
 import com.ai1.screens.MockInterviewRoot
 import com.ai1.screens.RoastScreen
 import com.ai1.screens.SamplingScreen
 import com.ai1.screens.SummarizerScreen
 import com.ai1.ui.theme.Ai1Theme
+import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.GeminiViewModel
 import com.ai1.viewmodel.InterviewViewModel
+import com.ai1.viewmodel.LocalChatViewModel
 import com.ai1.viewmodel.RoastViewModel
 import com.ai1.viewmodel.SamplingViewModel
 import com.ai1.viewmodel.SummarizerViewModel
+import com.google.android.gms.common.util.CollectionUtils.listOf
 
 class MainActivity : ComponentActivity() {
 
@@ -41,14 +46,19 @@ class MainActivity : ComponentActivity() {
     private val interviewViewModel: InterviewViewModel by viewModels()
     private val deviceViewModel: DeviceViewModel by viewModels()
     private val summarizerViewModel: SummarizerViewModel by viewModels()
+    private val localChatViewModel: LocalChatViewModel by viewModels()
+    private val benchViewModel: BenchViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(5) }
-                val tabs = listOf("Ask Gemini", "Sampling", "Roast", "Interview", "Device", "Summarise")
+                var selectedTab by rememberSaveable { mutableIntStateOf(6) }
+                val tabs = listOf(
+                    "Ask Gemini", "Sampling", "Roast", "Interview",
+                    "Device", "Summarise", "Local Gemma", "Bench"
+                )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(
@@ -115,7 +125,7 @@ class MainActivity : ComponentActivity() {
                                 val deviceState by deviceViewModel.uiState.collectAsState()
                                 DeviceScreen(uiState = deviceState)
                             }
-                            else -> {
+                            5 -> {
                                 val summarizerState by summarizerViewModel.uiState.collectAsState()
                                 SummarizerScreen(
                                     uiState = summarizerState,
@@ -123,6 +133,28 @@ class MainActivity : ComponentActivity() {
                                     onCloudAllowedChange = summarizerViewModel::onCloudAllowedChange,
                                     onSummarizeClick = summarizerViewModel::summarize,
                                     onCancelClick = summarizerViewModel::cancel
+                                )
+                            }
+                            6 -> {
+                                val localState by localChatViewModel.uiState.collectAsState()
+                                LocalChatScreen(
+                                    uiState = localState,
+                                    onInputChange = localChatViewModel::onInputChange,
+                                    onLoadClick = localChatViewModel::loadModel,
+                                    onSendClick = localChatViewModel::sendMessage,
+                                    onStopClick = localChatViewModel::stopStreaming,
+                                    onNewChatClick = localChatViewModel::newChat,
+                                    onCheckFileClick = localChatViewModel::checkFileStatus
+                                )
+                            }
+                            else -> {
+                                val benchState by benchViewModel.uiState.collectAsState()
+                                BenchScreen(
+                                    uiState = benchState,
+                                    onToggleFile = benchViewModel::toggleFile,
+                                    onRefreshClick = benchViewModel::refreshFiles,
+                                    onRunBenchClick = benchViewModel::runBench,
+                                    onFormatCopyText = benchViewModel::formatPlainTextTable
                                 )
                             }
                         }
