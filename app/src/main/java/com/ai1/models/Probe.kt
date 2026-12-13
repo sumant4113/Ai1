@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Debug
 import com.google.android.gms.common.util.CollectionUtils.listOf
 import java.io.File
+import java.util.Collections.emptyList
 
 data class Probe(val question: String, val mustContain: List<String>)
 
@@ -16,6 +17,10 @@ val PROBES = listOf(
     Probe("Reply with only this JSON: {\"ok\": true}", listOf("\"ok\"", "true")),
     Probe("Which Android API runs deferrable background work that must survive a reboot? Two words or less.", listOf("workmanager")),
     Probe("Spell the word Android backwards, letters only.", listOf("diordna")),
+    // Your 2 custom probes:
+    Probe("Convert 'December 11, 2026' to YYYY-MM-DD format only.", listOf("2026-12-11")),
+    Probe("Which HTTP status code means Not Found? Only the number.", listOf("404")),
+    Probe("What is 'water' in Hindi (English letters)? One word.", listOf("pani"))
 )
 
 const val SPEED_PROMPT = "Explain in about 120 words how an Android app should handle a slow network."
@@ -29,6 +34,7 @@ data class Bench(
     val total: Int,
     val tokensPerSecond: Double,
     val backend: String,
+    val failures: List<String> = emptyList(),
 )
 
 fun pssMb(): Int = Debug.MemoryInfo().also { Debug.getMemoryInfo(it) }.totalPss / 1024
@@ -45,13 +51,17 @@ suspend fun bench(
     val ramMb = (pssMb() - before).coerceAtLeast(0)
     try {
         var passed = 0
+        val failures = mutableListOf<String>()
         PROBES.forEachIndexed { index, probe ->
             onProgress("Benching ${file.name}… probe ${index + 1} of ${PROBES.size}")
             llm.newChat(GREEDY)
             val answer = StringBuilder()
             llm.sendMeasured(probe.question) { answer.append(it) }
-            if (probe.mustContain.all { answer.contains(it, ignoreCase = true) }) {
+            val reply = answer.toString().trim()
+            if (probe.mustContain.all { reply.contains(it, ignoreCase = true) }) {
                 passed++
+            } else {
+                failures += "P${index + 1}: ${probe.question}\n  Got: \"$reply\""
             }
         }
         val speeds = List(3) { runIndex ->
@@ -68,7 +78,8 @@ suspend fun bench(
             passed = passed,
             total = PROBES.size,
             tokensPerSecond = speeds[1],
-            backend = llm.backend
+            backend = llm.backend,
+            failures = failures
         )
     } finally {
         llm.close()
