@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.Collections.emptyList
 
 sealed interface LocalModelStatus {
     data class MissingFile(val adbCommand: String, val expectedPath: String) : LocalModelStatus
@@ -70,11 +71,12 @@ class LocalChatViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(inputText = newText) }
     }
 
-    fun loadModel() {
-        if (!modelFile.exists()) {
+    fun loadModel(targetFile: File = modelFile) {
+        if (!targetFile.exists()) {
             checkFileStatus()
             return
         }
+        if (_uiState.value.modelStatus is LocalModelStatus.Loaded) return
 
         viewModelScope.launch {
             _uiState.update {
@@ -84,7 +86,7 @@ class LocalChatViewModel(application: Application) : AndroidViewModel(applicatio
                 )
             }
             try {
-                val loadTime = localLlm.load(modelFile)
+                val loadTime = localLlm.load(targetFile)
                 _uiState.update {
                     it.copy(
                         modelStatus = LocalModelStatus.Loaded(
@@ -105,7 +107,6 @@ class LocalChatViewModel(application: Application) : AndroidViewModel(applicatio
             }
         }
     }
-
     fun sendMessage() {
         val prompt = _uiState.value.inputText.trim()
         if (prompt.isEmpty() || _uiState.value.isStreaming) return

@@ -24,6 +24,7 @@ import com.ai1.screens.DeviceScreen
 import com.ai1.screens.GeminiScreen
 import com.ai1.screens.LocalChatScreen
 import com.ai1.screens.MockInterviewRoot
+import com.ai1.screens.ModelSetupScreen
 import com.ai1.screens.RoastScreen
 import com.ai1.screens.SamplingScreen
 import com.ai1.screens.SummarizerScreen
@@ -33,6 +34,7 @@ import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.GeminiViewModel
 import com.ai1.viewmodel.InterviewViewModel
 import com.ai1.viewmodel.LocalChatViewModel
+import com.ai1.viewmodel.ModelSetupViewModel
 import com.ai1.viewmodel.RoastViewModel
 import com.ai1.viewmodel.SamplingViewModel
 import com.ai1.viewmodel.SummarizerViewModel
@@ -48,16 +50,17 @@ class MainActivity : ComponentActivity() {
     private val summarizerViewModel: SummarizerViewModel by viewModels()
     private val localChatViewModel: LocalChatViewModel by viewModels()
     private val benchViewModel: BenchViewModel by viewModels()
+    private val modelSetupViewModel: ModelSetupViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(6) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(8) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
-                    "Device", "Summarise", "Local Gemma", "Bench"
+                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -147,7 +150,7 @@ class MainActivity : ComponentActivity() {
                                     onCheckFileClick = localChatViewModel::checkFileStatus
                                 )
                             }
-                            else -> {
+                            7 -> {
                                 val benchState by benchViewModel.uiState.collectAsState()
                                 BenchScreen(
                                     uiState = benchState,
@@ -155,6 +158,20 @@ class MainActivity : ComponentActivity() {
                                     onRefreshClick = benchViewModel::refreshFiles,
                                     onRunBenchClick = benchViewModel::runBench,
                                     onFormatCopyText = benchViewModel::formatPlainTextTable
+                                )
+                            }
+                            else -> {
+                                val setupState by modelSetupViewModel.uiState.collectAsState()
+                                ModelSetupScreen(
+                                    uiState = setupState,
+                                    onWifiOnlyChange = modelSetupViewModel::onWifiOnlyChange,
+                                    onDownloadClick = modelSetupViewModel::startDownload,
+                                    onCancelClick = modelSetupViewModel::cancelDownload,
+                                    onStartChattingClick = {
+                                        localChatViewModel.loadModel(com.ai1.models.modelFile(this@MainActivity))
+                                        selectedTab = 6
+                                    },
+                                    onDeleteModelClick = modelSetupViewModel::deleteDownloadedModel
                                 )
                             }
                         }
