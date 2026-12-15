@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.GeminiScreen
+import com.ai1.screens.HarnessScreen
 import com.ai1.screens.LocalChatScreen
 import com.ai1.screens.MockInterviewRoot
 import com.ai1.screens.ModelSetupScreen
@@ -32,6 +33,7 @@ import com.ai1.ui.theme.Ai1Theme
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.GeminiViewModel
+import com.ai1.viewmodel.HarnessViewModel
 import com.ai1.viewmodel.InterviewViewModel
 import com.ai1.viewmodel.LocalChatViewModel
 import com.ai1.viewmodel.ModelSetupViewModel
@@ -51,16 +53,17 @@ class MainActivity : ComponentActivity() {
     private val localChatViewModel: LocalChatViewModel by viewModels()
     private val benchViewModel: BenchViewModel by viewModels()
     private val modelSetupViewModel: ModelSetupViewModel by viewModels()
+    private val harnessViewModel: HarnessViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(8) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(9) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
-                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup"
+                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup", "Harness"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -160,7 +163,7 @@ class MainActivity : ComponentActivity() {
                                     onFormatCopyText = benchViewModel::formatPlainTextTable
                                 )
                             }
-                            else -> {
+                            8 -> {
                                 val setupState by modelSetupViewModel.uiState.collectAsState()
                                 ModelSetupScreen(
                                     uiState = setupState,
@@ -172,6 +175,19 @@ class MainActivity : ComponentActivity() {
                                         selectedTab = 6
                                     },
                                     onDeleteModelClick = modelSetupViewModel::deleteDownloadedModel
+                                )
+                            }
+                            else -> {
+                                val harnessState by harnessViewModel.uiState.collectAsState()
+                                HarnessScreen(
+                                    uiState = harnessState,
+                                    onToggleEngine = harnessViewModel::toggleEngine,
+                                    onRefreshClick = harnessViewModel::refreshEngines,
+                                    onDecrementRuns = harnessViewModel::decrementRuns,
+                                    onIncrementRuns = harnessViewModel::incrementRuns,
+                                    onRunClick = harnessViewModel::startHarness,
+                                    onStopClick = harnessViewModel::stopHarness,
+                                    onExportCsv = harnessViewModel::exportCsv
                                 )
                             }
                         }
