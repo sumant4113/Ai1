@@ -23,6 +23,7 @@ import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.GeminiScreen
 import com.ai1.screens.HarnessScreen
+import com.ai1.screens.HybridHubScreen
 import com.ai1.screens.LocalChatScreen
 import com.ai1.screens.MockInterviewRoot
 import com.ai1.screens.ModelSetupScreen
@@ -34,6 +35,7 @@ import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.GeminiViewModel
 import com.ai1.viewmodel.HarnessViewModel
+import com.ai1.viewmodel.HybridViewModel
 import com.ai1.viewmodel.InterviewViewModel
 import com.ai1.viewmodel.LocalChatViewModel
 import com.ai1.viewmodel.ModelSetupViewModel
@@ -54,16 +56,22 @@ class MainActivity : ComponentActivity() {
     private val benchViewModel: BenchViewModel by viewModels()
     private val modelSetupViewModel: ModelSetupViewModel by viewModels()
     private val harnessViewModel: HarnessViewModel by viewModels()
+    private val hybridViewModel: HybridViewModel by viewModels()
+
+    override fun onStart() {
+        super.onStart()
+        hybridViewModel.onAppForeground()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(9) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(10) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
-                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup", "Harness"
+                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup", "Harness", "Hybrid"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -177,7 +185,7 @@ class MainActivity : ComponentActivity() {
                                     onDeleteModelClick = modelSetupViewModel::deleteDownloadedModel
                                 )
                             }
-                            else -> {
+                            9 -> {
                                 val harnessState by harnessViewModel.uiState.collectAsState()
                                 HarnessScreen(
                                     uiState = harnessState,
@@ -190,10 +198,30 @@ class MainActivity : ComponentActivity() {
                                     onExportCsv = harnessViewModel::exportCsv
                                 )
                             }
+                            else -> {
+                                val hybridState by hybridViewModel.uiState.collectAsState()
+                                HybridHubScreen(
+                                    uiState = hybridState,
+                                    onKindSelected = hybridViewModel::onKindSelected,
+                                    onPromptChange = hybridViewModel::onPromptChange,
+                                    onPrivateChange = hybridViewModel::onPrivateChange,
+                                    onCloudPolicyChange = hybridViewModel::onCloudPolicyChange,
+                                    onSendClick = hybridViewModel::send,
+                                    onGoToModelDownload = { selectedTab = 8 }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            hybridViewModel.onAppBackground()
+        }
+    }
+
 }
