@@ -30,6 +30,7 @@ import com.ai1.screens.ModelSetupScreen
 import com.ai1.screens.RoastScreen
 import com.ai1.screens.SamplingScreen
 import com.ai1.screens.SummarizerScreen
+import com.ai1.screens.YaadScreen
 import com.ai1.ui.theme.Ai1Theme
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
@@ -42,6 +43,7 @@ import com.ai1.viewmodel.ModelSetupViewModel
 import com.ai1.viewmodel.RoastViewModel
 import com.ai1.viewmodel.SamplingViewModel
 import com.ai1.viewmodel.SummarizerViewModel
+import com.ai1.viewmodel.YaadViewModel
 import com.google.android.gms.common.util.CollectionUtils.listOf
 
 class MainActivity : ComponentActivity() {
@@ -57,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private val modelSetupViewModel: ModelSetupViewModel by viewModels()
     private val harnessViewModel: HarnessViewModel by viewModels()
     private val hybridViewModel: HybridViewModel by viewModels()
+    private val yaadViewModel: YaadViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -68,10 +71,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(10) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(11) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
-                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup", "Harness", "Hybrid"
+                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup", "Harness", "Hybrid", "Yaad"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -198,7 +201,7 @@ class MainActivity : ComponentActivity() {
                                     onExportCsv = harnessViewModel::exportCsv
                                 )
                             }
-                            else -> {
+                            10 -> {
                                 val hybridState by hybridViewModel.uiState.collectAsState()
                                 HybridHubScreen(
                                     uiState = hybridState,
@@ -208,6 +211,20 @@ class MainActivity : ComponentActivity() {
                                     onCloudPolicyChange = hybridViewModel::onCloudPolicyChange,
                                     onSendClick = hybridViewModel::send,
                                     onGoToModelDownload = { selectedTab = 8 }
+                                )
+                            }
+                            else -> {
+                                val yaadState by yaadViewModel.uiState.collectAsState()
+                                val savedNotes by yaadViewModel.notes.collectAsState()
+                                YaadScreen(
+                                    uiState = yaadState,
+                                    notes = savedNotes,
+                                    onPhotoSelected = yaadViewModel::processPhoto,
+                                    onUpdateReview = yaadViewModel::updateReview,
+                                    onRunSizeComparison = yaadViewModel::runSizeComparison,
+                                    onSaveClick = yaadViewModel::saveReview,
+                                    onDiscardClick = yaadViewModel::discardReview,
+                                    onBackClick = yaadViewModel::backToNotes
                                 )
                             }
                         }
