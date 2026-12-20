@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -62,6 +63,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import com.ai1.models.Note
+import com.ai1.viewmodel.SimilarNotesUiState
 import com.ai1.viewmodel.YaadUiState
 import java.io.File
 import java.time.Instant
@@ -78,7 +80,10 @@ fun YaadScreen(
     onSaveClick: () -> Unit,
     onDiscardClick: () -> Unit,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    similarState: SimilarNotesUiState,
+    onOpenNote: (Note) -> Unit,
+    onCloseNote: () -> Unit,
 ) {
     val context = LocalContext.current
     var showSnapSheet by remember { mutableStateOf(false) }
@@ -114,7 +119,10 @@ fun YaadScreen(
             is YaadUiState.Idle -> {
                 NotesListScreen(
                     notes = notes,
-                    onSnapClick = { showSnapSheet = true }
+                    similarState = similarState,
+                    onSnapClick = { showSnapSheet = true },
+                    onOpenNote = onOpenNote,
+                    onCloseNote = onCloseNote
                 )
             }
             is YaadUiState.Reading -> {
@@ -228,10 +236,11 @@ fun YaadScreen(
 @Composable
 private fun NotesListScreen(
     notes: List<Note>,
-    onSnapClick: () -> Unit
+    similarState: SimilarNotesUiState,
+    onSnapClick: () -> Unit,
+    onOpenNote: (Note) -> Unit,
+    onCloseNote: () -> Unit
 ) {
-    var selectedNote by remember { mutableStateOf<Note?>(null) }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -272,14 +281,14 @@ private fun NotesListScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(notes, key = { it.id }) { note ->
-                    NoteRowCard(note = note, onClick = { selectedNote = note })
+                    NoteRowCard(note = note, onClick = { onOpenNote(note) })
                 }
             }
         }
     }
 
-    selectedNote?.let { note ->
-        Dialog(onDismissRequest = { selectedNote = null }) {
+    similarState.selectedNote?.let { note ->
+        Dialog(onDismissRequest = onCloseNote) {
             Card(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -298,8 +307,83 @@ private fun NotesListScreen(
                         Text("To-dos:\n${note.todos}", style = MaterialTheme.typography.bodyMedium)
                     }
                     Text("Text:\n${note.text}", style = MaterialTheme.typography.bodySmall)
+
+
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Similar notes",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    when {
+                        similarState.isModelMissing -> {
+                            MissingEmbeddingCard(adbCommand = similarState.adbCommand)
+                        }
+                        similarState.isLoading -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text("Loading embedding model…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        similarState.error != null -> {
+                            Text(
+                                text = similarState.error,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        similarState.matches.isEmpty() -> {
+                            Text(
+                                text = "No notes above similarity limit.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        else -> {
+                            similarState.matches.forEach { (match, score) ->
+                                Card(
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenNote(match) }
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = match.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = String.format(java.util.Locale.US, "%.2f", score),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF157447)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     TextButton(
-                        onClick = { selectedNote = null },
+                        onClick = onCloseNote,
                         modifier = Modifier.align(Alignment.End)
                     ) {
                         Text("Close")

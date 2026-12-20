@@ -25,6 +25,7 @@ import com.ai1.screens.GeminiScreen
 import com.ai1.screens.HarnessScreen
 import com.ai1.screens.HybridHubScreen
 import com.ai1.screens.LocalChatScreen
+import com.ai1.screens.MeaningLabScreen
 import com.ai1.screens.MockInterviewRoot
 import com.ai1.screens.ModelSetupScreen
 import com.ai1.screens.RoastScreen
@@ -39,6 +40,7 @@ import com.ai1.viewmodel.HarnessViewModel
 import com.ai1.viewmodel.HybridViewModel
 import com.ai1.viewmodel.InterviewViewModel
 import com.ai1.viewmodel.LocalChatViewModel
+import com.ai1.viewmodel.MeaningLabViewModel
 import com.ai1.viewmodel.ModelSetupViewModel
 import com.ai1.viewmodel.RoastViewModel
 import com.ai1.viewmodel.SamplingViewModel
@@ -60,6 +62,7 @@ class MainActivity : ComponentActivity() {
     private val harnessViewModel: HarnessViewModel by viewModels()
     private val hybridViewModel: HybridViewModel by viewModels()
     private val yaadViewModel: YaadViewModel by viewModels()
+    private val meaningLabViewModel: MeaningLabViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -71,10 +74,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(11) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(12) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
-                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup", "Harness", "Hybrid", "Yaad"
+                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup",
+                    "Harness", "Hybrid", "Yaad", "Meaning Lab"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -213,18 +217,34 @@ class MainActivity : ComponentActivity() {
                                     onGoToModelDownload = { selectedTab = 8 }
                                 )
                             }
-                            else -> {
+                            11 -> {
                                 val yaadState by yaadViewModel.uiState.collectAsState()
                                 val savedNotes by yaadViewModel.notes.collectAsState()
+                                val similarState by yaadViewModel.similarState.collectAsState()
                                 YaadScreen(
                                     uiState = yaadState,
                                     notes = savedNotes,
+                                    similarState = similarState,
+                                    onOpenNote = yaadViewModel::openNoteDetail,
+                                    onCloseNote = yaadViewModel::closeNoteDetail,
                                     onPhotoSelected = yaadViewModel::processPhoto,
                                     onUpdateReview = yaadViewModel::updateReview,
                                     onRunSizeComparison = yaadViewModel::runSizeComparison,
                                     onSaveClick = yaadViewModel::saveReview,
                                     onDiscardClick = yaadViewModel::discardReview,
                                     onBackClick = yaadViewModel::backToNotes
+                                )
+                            }
+                            else -> {
+                                val labState by meaningLabViewModel.uiState.collectAsState()
+                                MeaningLabScreen(
+                                    uiState = labState,
+                                    onTextAChange = meaningLabViewModel::onTextAChange,
+                                    onTextBChange = meaningLabViewModel::onTextBChange,
+                                    onCompareClick = meaningLabViewModel::compare,
+                                    onRunBuiltInClick = meaningLabViewModel::runBuiltInPairs,
+                                    onCheckModelClick = meaningLabViewModel::checkModel,
+                                    onToggleSameMeaning = meaningLabViewModel::toggleSameMeaning
                                 )
                             }
                         }

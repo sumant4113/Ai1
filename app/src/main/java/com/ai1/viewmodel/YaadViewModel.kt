@@ -7,12 +7,16 @@ import androidx.lifecycle.viewModelScope
 import com.ai1.MyApp
 import com.ai1.models.Note
 import com.ai1.models.PhotoResult
+import com.ai1.models.SIMILARITY_LIMIT
 import com.ai1.models.SizeResult
 import com.ai1.models.compareSizes
+import com.ai1.models.embeddingAdbCommand
 import com.ai1.models.isOnline
 import com.ai1.models.readPhoto
+import com.ai1.models.similarNotes
 import com.ai1.models.toAiError
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +47,15 @@ sealed interface YaadUiState {
     data class Error(val reason: String, val lastUri: Uri?) : YaadUiState
 }
 
+data class SimilarNotesUiState(
+    val selectedNote: Note? = null,
+    val isLoading: Boolean = false,
+    val isModelMissing: Boolean = false,
+    val adbCommand: String = "",
+    val matches: List<Pair<Note, Float>> = emptyList(),
+    val error: String? = null
+)
+
 class YaadViewModel(application: Application) : AndroidViewModel(application) {
 
     private val noteDao = (application as MyApp).notesDb.notes()
@@ -52,6 +65,10 @@ class YaadViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow<YaadUiState>(YaadUiState.Idle)
     val uiState: StateFlow<YaadUiState> = _uiState.asStateFlow()
+
+    private val _similarState = MutableStateFlow(SimilarNotesUiState())
+    val similarState: StateFlow<SimilarNotesUiState> = _similarState.asStateFlow()
+    private var similarJob: Job? = null
 
     fun processPhoto(uri: Uri) {
         val app = getApplication<Application>()
@@ -170,4 +187,52 @@ class YaadViewModel(application: Application) : AndroidViewModel(application) {
     fun backToNotes() {
         _uiState.value = YaadUiState.Idle
     }
+
+
+
+    fun openNoteDetail(note: Note) {
+        val app = getApplication<MyApp>()
+        val embedder = app.getOrCreateEmbedder()
+        if (embedder == null) {
+            _similarState.value = SimilarNotesUiState(
+                selectedNote = note,
+                isModelMissing = true,
+                adbCommand = embeddingAdbCommand(app)
+            )
+            return
+        }
+
+        _similarState.value = SimilarNotesUiState(
+            selectedNote = note,
+            isLoading = true
+        )
+
+        similarJob?.cancel()
+        similarJob = viewModelScope.launch {
+            try {
+                val allNotes = notes.value.ifEmpty { noteDao.list() }
+                val top = similarNotes(note, allNotes, embedder)
+                    .filter { it.second >= SIMILARITY_LIMIT }
+
+                _similarState.update {
+                    it.copy(isLoading = false, matches = top)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _similarState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = t.localizedMessage ?: "Failed to load similar notes."
+                    )
+                }
+            }
+        }
+    }
+
+    fun closeNoteDetail() {
+        similarJob?.cancel()
+        _similarState.value = SimilarNotesUiState()
+    }
+
 }
