@@ -11,6 +11,7 @@ import com.ai1.models.SIMILARITY_LIMIT
 import com.ai1.models.SizeResult
 import com.ai1.models.compareSizes
 import com.ai1.models.embeddingAdbCommand
+import com.ai1.models.indexSoon
 import com.ai1.models.isOnline
 import com.ai1.models.readPhoto
 import com.ai1.models.similarNotes
@@ -174,6 +175,7 @@ class YaadViewModel(application: Application) : AndroidViewModel(application) {
                 photoPath = review.photoPath
             )
             noteDao.insert(note)
+            indexSoon(getApplication())
             _uiState.value = YaadUiState.Idle
         }
     }
@@ -233,6 +235,26 @@ class YaadViewModel(application: Application) : AndroidViewModel(application) {
     fun closeNoteDetail() {
         similarJob?.cancel()
         _similarState.value = SimilarNotesUiState()
+    }
+
+    fun saveTypedNote(kind: String, title: String, text: String, date: String?) {
+        val cleanTitle = title.trim()
+        val cleanText = text.trim()
+        if (cleanTitle.isEmpty() || cleanText.isEmpty()) return
+        viewModelScope.launch {
+            noteDao.insert(
+                Note(
+                    kind = kind,
+                    title = cleanTitle,
+                    text = cleanText,
+                    date = date?.trim()?.takeIf { it.isNotEmpty() },
+                    amount = null,
+                    todos = "",
+                    photoPath = null
+                )
+            )
+            indexSoon(getApplication())
+        }
     }
 
 }

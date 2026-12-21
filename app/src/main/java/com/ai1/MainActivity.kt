@@ -32,6 +32,7 @@ import com.ai1.screens.RoastScreen
 import com.ai1.screens.SamplingScreen
 import com.ai1.screens.SummarizerScreen
 import com.ai1.screens.YaadScreen
+import com.ai1.screens.YaadSearchScreen
 import com.ai1.ui.theme.Ai1Theme
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
@@ -44,6 +45,7 @@ import com.ai1.viewmodel.MeaningLabViewModel
 import com.ai1.viewmodel.ModelSetupViewModel
 import com.ai1.viewmodel.RoastViewModel
 import com.ai1.viewmodel.SamplingViewModel
+import com.ai1.viewmodel.SearchViewModel
 import com.ai1.viewmodel.SummarizerViewModel
 import com.ai1.viewmodel.YaadViewModel
 import com.google.android.gms.common.util.CollectionUtils.listOf
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private val hybridViewModel: HybridViewModel by viewModels()
     private val yaadViewModel: YaadViewModel by viewModels()
     private val meaningLabViewModel: MeaningLabViewModel by viewModels()
+    private val searchViewModel: SearchViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -74,11 +77,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(12) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(13) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
                     "Device", "Summarise", "Local Gemma", "Bench", "Model Setup",
-                    "Harness", "Hybrid", "Yaad", "Meaning Lab"
+                    "Harness", "Hybrid", "Yaad", "Meaning Lab", "Search"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -228,6 +231,7 @@ class MainActivity : ComponentActivity() {
                                     onOpenNote = yaadViewModel::openNoteDetail,
                                     onCloseNote = yaadViewModel::closeNoteDetail,
                                     onPhotoSelected = yaadViewModel::processPhoto,
+                                    onAddTypedNote = yaadViewModel::saveTypedNote,
                                     onUpdateReview = yaadViewModel::updateReview,
                                     onRunSizeComparison = yaadViewModel::runSizeComparison,
                                     onSaveClick = yaadViewModel::saveReview,
@@ -235,7 +239,7 @@ class MainActivity : ComponentActivity() {
                                     onBackClick = yaadViewModel::backToNotes
                                 )
                             }
-                            else -> {
+                            12 -> {
                                 val labState by meaningLabViewModel.uiState.collectAsState()
                                 MeaningLabScreen(
                                     uiState = labState,
@@ -245,6 +249,28 @@ class MainActivity : ComponentActivity() {
                                     onRunBuiltInClick = meaningLabViewModel::runBuiltInPairs,
                                     onCheckModelClick = meaningLabViewModel::checkModel,
                                     onToggleSameMeaning = meaningLabViewModel::toggleSameMeaning
+                                )
+                            }
+                            else -> {
+                                val searchState by searchViewModel.uiState.collectAsState()
+                                val allNotes by searchViewModel.allNotes.collectAsState()
+                                YaadSearchScreen(
+                                    uiState = searchState,
+                                    allNotes = allNotes,
+                                    onQueryChange = searchViewModel::onQueryChange,
+                                    onModeSelected = searchViewModel::onModeSelected,
+                                    onCheckModelClick = searchViewModel::checkModel,
+                                    onOpenNote = { note ->
+                                        yaadViewModel.openNoteDetail(note)
+                                        selectedTab = 11
+                                    },
+                                    onToggleTestScreen = searchViewModel::toggleTestScreen,
+                                    onNewProbeQuestionChange = searchViewModel::onNewProbeQuestionChange,
+                                    onNewProbeNoteSelected = searchViewModel::onNewProbeNoteSelected,
+                                    onAddProbeClick = searchViewModel::addProbe,
+                                    onDeleteProbe = searchViewModel::deleteProbe,
+                                    onRebuildChunkSize = searchViewModel::rebuildIndexWithChunkSize,
+                                    onRunBenchmarkClick = searchViewModel::runSearchBenchmark
                                 )
                             }
                         }

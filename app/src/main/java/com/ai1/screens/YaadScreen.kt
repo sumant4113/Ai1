@@ -76,6 +76,7 @@ fun YaadScreen(
     notes: List<Note>,
     onPhotoSelected: (Uri) -> Unit,
     onUpdateReview: (title: String?, date: String?, amount: String?, todos: String?, text: String?) -> Unit,
+    onAddTypedNote: (kind: String, title: String, text: String, date: String?) -> Unit,
     onRunSizeComparison: () -> Unit,
     onSaveClick: () -> Unit,
     onDiscardClick: () -> Unit,
@@ -83,10 +84,11 @@ fun YaadScreen(
     modifier: Modifier = Modifier,
     similarState: SimilarNotesUiState,
     onOpenNote: (Note) -> Unit,
-    onCloseNote: () -> Unit,
+    onCloseNote: () -> Unit
 ) {
     val context = LocalContext.current
     var showSnapSheet by remember { mutableStateOf(false) }
+    var showTypedDialog by remember { mutableStateOf(false) }
     var pendingCameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
 
     val pickPhotoLauncher = rememberLauncherForActivityResult(
@@ -122,12 +124,14 @@ fun YaadScreen(
                     similarState = similarState,
                     onSnapClick = { showSnapSheet = true },
                     onOpenNote = onOpenNote,
-                    onCloseNote = onCloseNote
+                    onCloseNote = onCloseNote,
                 )
             }
             is YaadUiState.Reading -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -153,7 +157,9 @@ fun YaadScreen(
             }
             is YaadUiState.Unreadable -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -171,7 +177,9 @@ fun YaadScreen(
             }
             is YaadUiState.Error -> {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -227,10 +235,51 @@ fun YaadScreen(
                 ) {
                     Text("Choose a photo")
                 }
+                OutlinedButton(
+                    onClick = {
+                        showSnapSheet = false
+                        showTypedDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Write a note")
+                }
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
     }
+
+    if (showTypedDialog) {
+        var tKind by remember { mutableStateOf("other") }
+        var tTitle by remember { mutableStateOf("") }
+        var tDate by remember { mutableStateOf("") }
+        var tText by remember { mutableStateOf("") }
+        Dialog(onDismissRequest = { showTypedDialog = false }) {
+            Card(shape = RoundedCornerShape(16.dp)) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("New note", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(value = tTitle, onValueChange = { tTitle = it }, label = { Text("Title") })
+                    OutlinedTextField(value = tKind, onValueChange = { tKind = it }, label = { Text("Kind (bill, invite, other)") })
+                    OutlinedTextField(value = tDate, onValueChange = { tDate = it }, label = { Text("Date (optional YYYY-MM-DD)") })
+                    OutlinedTextField(value = tText, onValueChange = { tText = it }, label = { Text("Text") }, minLines = 3)
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { showTypedDialog = false }) { Text("Cancel") }
+                        Button(
+                            onClick = {
+                                onAddTypedNote(tKind.ifBlank { "other" }, tTitle, tText, tDate)
+                                showTypedDialog = false
+                            },
+                            enabled = tTitle.isNotBlank() && tText.isNotBlank()
+                        ) { Text("Save") }
+                    }
+                }
+            }
+        }
+    }
+
 }
 
 @Composable
@@ -239,7 +288,7 @@ private fun NotesListScreen(
     similarState: SimilarNotesUiState,
     onSnapClick: () -> Unit,
     onOpenNote: (Note) -> Unit,
-    onCloseNote: () -> Unit
+    onCloseNote: () -> Unit,
 ) {
     Column(
         modifier = Modifier
