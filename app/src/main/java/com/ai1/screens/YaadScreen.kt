@@ -355,8 +355,28 @@ private fun NotesListScreen(
                     if (note.todos.isNotBlank()) {
                         Text("To-dos:\n${note.todos}", style = MaterialTheme.typography.bodyMedium)
                     }
-                    Text("Text:\n${note.text}", style = MaterialTheme.typography.bodySmall)
 
+                    val annotatedText = androidx.compose.ui.text.buildAnnotatedString {
+                        val body = note.text
+                        append(body)
+                        val q = similarState.highlightQuote?.trim()
+                        if (!q.isNullOrEmpty()) {
+                            val idx = body.indexOf(q, ignoreCase = true)
+                            if (idx >= 0) {
+                                addStyle(
+                                    style = androidx.compose.ui.text.SpanStyle(
+                                        background = Color(0xFFFFF59D),
+                                        color = Color.Black,
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    start = idx,
+                                    end = idx + q.length
+                                )
+                            }
+                        }
+                    }
+                    Text(text = "Text:", style = MaterialTheme.typography.labelMedium)
+                    Text(text = annotatedText, style = MaterialTheme.typography.bodySmall)
 
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(

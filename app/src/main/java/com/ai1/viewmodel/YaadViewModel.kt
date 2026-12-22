@@ -54,7 +54,8 @@ data class SimilarNotesUiState(
     val isModelMissing: Boolean = false,
     val adbCommand: String = "",
     val matches: List<Pair<Note, Float>> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val highlightQuote: String? = null
 )
 
 class YaadViewModel(application: Application) : AndroidViewModel(application) {
@@ -192,21 +193,23 @@ class YaadViewModel(application: Application) : AndroidViewModel(application) {
 
 
 
-    fun openNoteDetail(note: Note) {
+    fun openNoteDetail(note: Note, highlightQuote: String? = null) {
         val app = getApplication<MyApp>()
         val embedder = app.getOrCreateEmbedder()
         if (embedder == null) {
             _similarState.value = SimilarNotesUiState(
                 selectedNote = note,
                 isModelMissing = true,
-                adbCommand = embeddingAdbCommand(app)
+                adbCommand = embeddingAdbCommand(app),
+                highlightQuote = highlightQuote
             )
             return
         }
 
         _similarState.value = SimilarNotesUiState(
             selectedNote = note,
-            isLoading = true
+            isLoading = true,
+            highlightQuote = highlightQuote
         )
 
         similarJob?.cancel()

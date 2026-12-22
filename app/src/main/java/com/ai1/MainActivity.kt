@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ai1.screens.AskScreen
 import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.GeminiScreen
@@ -34,6 +35,7 @@ import com.ai1.screens.SummarizerScreen
 import com.ai1.screens.YaadScreen
 import com.ai1.screens.YaadSearchScreen
 import com.ai1.ui.theme.Ai1Theme
+import com.ai1.viewmodel.AskViewModel
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.GeminiViewModel
@@ -66,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private val yaadViewModel: YaadViewModel by viewModels()
     private val meaningLabViewModel: MeaningLabViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
+    private val askViewModel: AskViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -77,11 +80,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(13) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(14) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
                     "Device", "Summarise", "Local Gemma", "Bench", "Model Setup",
-                    "Harness", "Hybrid", "Yaad", "Meaning Lab", "Search"
+                    "Harness", "Hybrid", "Yaad", "Meaning Lab", "Search", "Ask Notes"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -251,7 +254,7 @@ class MainActivity : ComponentActivity() {
                                     onToggleSameMeaning = meaningLabViewModel::toggleSameMeaning
                                 )
                             }
-                            else -> {
+                            13 -> {
                                 val searchState by searchViewModel.uiState.collectAsState()
                                 val allNotes by searchViewModel.allNotes.collectAsState()
                                 YaadSearchScreen(
@@ -271,6 +274,23 @@ class MainActivity : ComponentActivity() {
                                     onDeleteProbe = searchViewModel::deleteProbe,
                                     onRebuildChunkSize = searchViewModel::rebuildIndexWithChunkSize,
                                     onRunBenchmarkClick = searchViewModel::runSearchBenchmark
+                                )
+                            }
+                            else -> {
+                                val askState by askViewModel.uiState.collectAsState()
+                                AskScreen(
+                                    uiState = askState,
+                                    onInputChange = askViewModel::onInputChange,
+                                    onSendClick = { askViewModel.send() },
+                                    onExampleClick = { example -> askViewModel.send(example) },
+                                    onOpenCitation = { note, quote ->
+                                        yaadViewModel.openNoteDetail(note, highlightQuote = quote)
+                                        selectedTab = 11
+                                    },
+                                    onSearchInstead = { query ->
+                                        searchViewModel.onQueryChange(query)
+                                        selectedTab = 13
+                                    }
                                 )
                             }
                         }
