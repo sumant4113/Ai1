@@ -20,9 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ai1.screens.AskScreen
+import com.ai1.screens.AssistantHubScreen
 import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.GeminiScreen
+import com.ai1.screens.GoalsHubScreen
 import com.ai1.screens.HarnessScreen
 import com.ai1.screens.HybridHubScreen
 import com.ai1.screens.LocalChatScreen
@@ -36,9 +38,11 @@ import com.ai1.screens.YaadScreen
 import com.ai1.screens.YaadSearchScreen
 import com.ai1.ui.theme.Ai1Theme
 import com.ai1.viewmodel.AskViewModel
+import com.ai1.viewmodel.AssistantViewModel
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.GeminiViewModel
+import com.ai1.viewmodel.GoalsViewModel
 import com.ai1.viewmodel.HarnessViewModel
 import com.ai1.viewmodel.HybridViewModel
 import com.ai1.viewmodel.InterviewViewModel
@@ -69,6 +73,8 @@ class MainActivity : ComponentActivity() {
     private val meaningLabViewModel: MeaningLabViewModel by viewModels()
     private val searchViewModel: SearchViewModel by viewModels()
     private val askViewModel: AskViewModel by viewModels()
+    private val assistantViewModel: AssistantViewModel by viewModels()
+    private val goalsViewModel: GoalsViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -80,11 +86,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(14) }
+                var selectedTab by rememberSaveable { mutableIntStateOf(16) }
                 val tabs = listOf(
                     "Ask Gemini", "Sampling", "Roast", "Interview",
                     "Device", "Summarise", "Local Gemma", "Bench", "Model Setup",
-                    "Harness", "Hybrid", "Yaad", "Meaning Lab", "Search", "Ask Notes"
+                    "Harness", "Hybrid", "Yaad", "Meaning Lab", "Search", "Ask Notes",
+                    "Assistant", "Goals"
                 )
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -276,7 +283,7 @@ class MainActivity : ComponentActivity() {
                                     onRunBenchmarkClick = searchViewModel::runSearchBenchmark
                                 )
                             }
-                            else -> {
+                            14 -> {
                                 val askState by askViewModel.uiState.collectAsState()
                                 AskScreen(
                                     uiState = askState,
@@ -291,6 +298,39 @@ class MainActivity : ComponentActivity() {
                                         searchViewModel.onQueryChange(query)
                                         selectedTab = 13
                                     }
+                                )
+                            }
+                            15 -> {
+                                val assistantState by assistantViewModel.uiState.collectAsState()
+                                val tasks by assistantViewModel.tasks.collectAsState()
+                                val pending by assistantViewModel.pendingApproval.collectAsState()
+                                AssistantHubScreen(
+                                    uiState = assistantState,
+                                    tasks = tasks,
+                                    pendingApproval = pending,
+                                    onInputChange = assistantViewModel::onInputChange,
+                                    onSendClick = { assistantViewModel.send() },
+                                    onExampleClick = { ex -> assistantViewModel.send(ex) },
+                                    onResolveApproval = assistantViewModel::resolveApproval,
+                                    onNotificationDenied = assistantViewModel::setNotificationDeniedWarning,
+                                    onToggleTaskDone = assistantViewModel::toggleTaskDone
+                                )
+                            }
+                            else -> {
+                                val goalsState by goalsViewModel.uiState.collectAsState()
+                                val pending by goalsViewModel.pendingApproval.collectAsState()
+                                GoalsHubScreen(
+                                    uiState = goalsState,
+                                    pendingApproval = pending,
+                                    onGoalChange = goalsViewModel::onGoalChange,
+                                    onMaxStepsChange = goalsViewModel::onMaxStepsChange,
+                                    onStartClick = { goalsViewModel.startGoal() },
+                                    onExampleClick = { ex -> goalsViewModel.startGoal(ex) },
+                                    onStopClick = goalsViewModel::stopGoal,
+                                    onResolveApproval = goalsViewModel::resolveApproval,
+                                    onNotificationDenied = goalsViewModel::setNotificationDeniedWarning,
+                                    onForgetFact = goalsViewModel::forgetFact,
+                                    onForgetAllFacts = goalsViewModel::forgetAllFacts
                                 )
                             }
                         }

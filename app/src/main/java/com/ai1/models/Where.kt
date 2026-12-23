@@ -4,8 +4,6 @@ import android.content.Context
 import android.os.PowerManager
 import android.os.SystemClock
 import com.google.android.gms.common.util.CollectionUtils.listOf
-import com.google.common.base.Strings.repeat
-import com.google.common.graph.ElementOrder.sorted
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend

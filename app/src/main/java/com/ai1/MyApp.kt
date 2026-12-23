@@ -16,6 +16,7 @@ class MyApp : Application() {
 
     val notesDb: NotesDb by lazy { openNotesDb(this) }
 
+    val tasksDb by lazy { com.ai1.models.openTasksDb(this) }
     fun getOrCreateEmbedder(): Embedder? = Yaad.getOrCreateEmbedder()
 
     override fun onCreate() {
