@@ -146,7 +146,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
                 SearchMode.BOTH -> Yaad.index.search(query, k = 30)
             }
 
-
             // Show only best chunk per note
             val distinctHits = hits.distinctBy { it.noteId }.take(10)
             val items = distinctHits.mapNotNull { hit ->
