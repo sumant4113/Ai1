@@ -5,9 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
@@ -17,23 +21,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ai1.screens.AskScreen
 import com.ai1.screens.AssistantHubScreen
 import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
+import com.ai1.screens.ExamHubScreen
 import com.ai1.screens.GeminiScreen
 import com.ai1.screens.GoalsHubScreen
 import com.ai1.screens.HarnessScreen
 import com.ai1.screens.HybridHubScreen
 import com.ai1.screens.LocalChatScreen
 import com.ai1.screens.MeaningLabScreen
+import com.ai1.screens.MicIcon
 import com.ai1.screens.MockInterviewRoot
 import com.ai1.screens.ModelSetupScreen
 import com.ai1.screens.RoastScreen
 import com.ai1.screens.SamplingScreen
 import com.ai1.screens.SummarizerScreen
+import com.ai1.screens.TalkScreen
 import com.ai1.screens.YaadScreen
 import com.ai1.screens.YaadSearchScreen
 import com.ai1.ui.theme.Ai1Theme
@@ -41,6 +49,7 @@ import com.ai1.viewmodel.AskViewModel
 import com.ai1.viewmodel.AssistantViewModel
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
+import com.ai1.viewmodel.ExamViewModel
 import com.ai1.viewmodel.GeminiViewModel
 import com.ai1.viewmodel.GoalsViewModel
 import com.ai1.viewmodel.HarnessViewModel
@@ -53,8 +62,8 @@ import com.ai1.viewmodel.RoastViewModel
 import com.ai1.viewmodel.SamplingViewModel
 import com.ai1.viewmodel.SearchViewModel
 import com.ai1.viewmodel.SummarizerViewModel
+import com.ai1.viewmodel.TalkViewModel
 import com.ai1.viewmodel.YaadViewModel
-import com.google.android.gms.common.util.CollectionUtils.listOf
 
 class MainActivity : ComponentActivity() {
 
@@ -75,6 +84,8 @@ class MainActivity : ComponentActivity() {
     private val askViewModel: AskViewModel by viewModels()
     private val assistantViewModel: AssistantViewModel by viewModels()
     private val goalsViewModel: GoalsViewModel by viewModels()
+    private val talkViewModel: TalkViewModel by viewModels()
+    private val examViewModel: ExamViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -86,13 +97,28 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Ai1Theme {
-                var selectedTab by rememberSaveable { mutableIntStateOf(16) }
-                val tabs = listOf(
-                    "Ask Gemini", "Sampling", "Roast", "Interview",
-                    "Device", "Summarise", "Local Gemma", "Bench", "Model Setup",
-                    "Harness", "Hybrid", "Yaad", "Meaning Lab", "Search", "Ask Notes",
-                    "Assistant", "Goals"
+                val baseTabs = kotlin.collections.listOf(
+                    "Ask Gemini",
+                    "Sampling",
+                    "Roast",
+                    "Interview",
+                    "Device",
+                    "Summarise",
+                    "Local Gemma",
+                    "Bench",
+                    "Model Setup",
+                    "Harness",
+                    "Hybrid",
+                    "Yaad",
+                    "Meaning Lab",
+                    "Search",
+                    "Ask Notes",
+                    "Assistant",
+                    "Goals",
+                    "Talk"
                 )
+                val tabs = if (BuildConfig.DEBUG) baseTabs + "Exam" else baseTabs
+                var selectedTab by rememberSaveable { mutableIntStateOf(tabs.lastIndex) }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Column(
@@ -108,7 +134,22 @@ class MainActivity : ComponentActivity() {
                                 Tab(
                                     selected = selectedTab == index,
                                     onClick = { selectedTab = index },
-                                    text = { Text(title) }
+                                    text = {
+                                        if (title == "Talk") {
+                                            Row (
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                MicIcon(
+                                                    tint = LocalContentColor.current,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Text(title)
+                                            }
+                                        } else {
+                                            Text(title)
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -316,7 +357,7 @@ class MainActivity : ComponentActivity() {
                                     onToggleTaskDone = assistantViewModel::toggleTaskDone
                                 )
                             }
-                            else -> {
+                            16 -> {
                                 val goalsState by goalsViewModel.uiState.collectAsState()
                                 val pending by goalsViewModel.pendingApproval.collectAsState()
                                 GoalsHubScreen(
@@ -333,6 +374,34 @@ class MainActivity : ComponentActivity() {
                                     onForgetAllFacts = goalsViewModel::forgetAllFacts
                                 )
                             }
+                            17 -> {
+                                val talkState by talkViewModel.uiState.collectAsState()
+                                val pending by talkViewModel.pendingApproval.collectAsState()
+                                TalkScreen(
+                                    uiState = talkState,
+                                    pendingApproval = pending,
+                                    onAcceptNotice = talkViewModel::acceptNotice,
+                                    onSpokenInput = talkViewModel::handleSpokenText,
+                                    onResolveApproval = talkViewModel::resolveApproval,
+                                    onNotificationDenied = talkViewModel::setNotificationDeniedWarning
+                                )
+                            }
+                            else -> {
+                                if (BuildConfig.DEBUG) {
+                                    val examState by examViewModel.uiState.collectAsState()
+                                    ExamHubScreen(
+                                        uiState = examState,
+                                        onLabelChange = examViewModel::onLabelChange,
+                                        onMinScoreChange = examViewModel::onMinScoreChange,
+                                        onTopKChange = examViewModel::onTopKChange,
+                                        onRunExamClick = examViewModel::startExam,
+                                        onJudgeModelSelected = examViewModel::onJudgeModelSelected,
+                                        onRunTrapsClick = examViewModel::runJudgeTraps,
+                                        onSetHumanGrade = examViewModel::setHumanGrade,
+                                        onCompareJudgeClick = examViewModel::compareAndJudgeExam
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -344,7 +413,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (!isChangingConfigurations) {
             hybridViewModel.onAppBackground()
+            talkViewModel.onAppBackground()
         }
     }
-
 }

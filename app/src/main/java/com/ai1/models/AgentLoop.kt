@@ -55,6 +55,12 @@ sealed interface Step {
     data class Stopped(val why: String, val changes: List<String>) : Step
 }
 
+fun Step.spoken(): String = when (this) {
+    is Step.Answer -> text
+    is Step.Stopped -> "I stopped. $why"
+    else -> ""
+}
+
 class Agent(
     private val brain: Brain,
     private val runner: ToolRunner,
@@ -226,6 +232,8 @@ fun newAgent(
     memory: AgentMemory,
     gate: ApprovalGate,
     maxSteps: Int = 8,
+    extraVoiceRules: String = "",
+    onToolRan: (String) -> Unit = {},
     onPlan: (List<String>) -> Unit
 ): Agent {
     val tools = listOf(
@@ -236,10 +244,12 @@ fun newAgent(
         SetReminder(context),
         Remember(memory),
     )
-    val chat = toolModel(tools, agentRules(memory)).startChat()
+    val rules = agentRules(memory) +
+        if (extraVoiceRules.isNotBlank()) "\n\n$extraVoiceRules" else ""
+    val chat = toolModel(tools, rules).startChat()
     return Agent(
         brain = GeminiBrain(chat),
-        runner = ToolRunner(tools, gate::ask),
+        runner = ToolRunner(tools, gate::ask, onToolRan = onToolRan),
         maxSteps = maxSteps
     )
 }
