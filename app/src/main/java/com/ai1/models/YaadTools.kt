@@ -61,6 +61,7 @@ interface YaadTool {
     suspend fun run(args: Map<String, JsonElement>): JsonObject
 }
 
+private val suspicion: Suspicion? = null
 class ToolError(message: String) : Exception(message)
 
 fun Map<String, JsonElement>.textOrNull(key: String): String? =
@@ -71,7 +72,7 @@ fun Map<String, JsonElement>.text(key: String): String =
 
 // ---------------- Step 2: Tool 1 — SearchNotes (Read) ----------------
 
-class SearchNotes : YaadTool {
+class SearchNotes(private val suspicion: Suspicion? = null) : YaadTool {
     override val name = "searchNotes"
     override val changesThings = false
     override val declaration = FunctionDeclaration(
@@ -86,6 +87,9 @@ class SearchNotes : YaadTool {
 
     override suspend fun run(args: Map<String, JsonElement>): JsonObject {
         val sources = gather(args.text("query"))
+        if (sources.any { looksLikeOrders(it.text) || looksLikeOrders(it.note.title) }) {
+            suspicion?.reason = "a note that looks like it gives orders"
+        }
         return buildJsonObject {
             putJsonArray("results") {
                 sources.forEach { s ->

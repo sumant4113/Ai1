@@ -236,9 +236,10 @@ fun newAgent(
     onToolRan: (String) -> Unit = {},
     onPlan: (List<String>) -> Unit
 ): Agent {
+    val suspicion = Suspicion()
     val tools = listOf(
         MakePlan(onPlan),
-        SearchNotes(),
+        SearchNotes(suspicion),
         ListTasks(tasks),
         CreateTask(tasks),
         SetReminder(context),
@@ -249,7 +250,7 @@ fun newAgent(
     val chat = toolModel(tools, rules).startChat()
     return Agent(
         brain = GeminiBrain(chat),
-        runner = ToolRunner(tools, gate::ask, onToolRan = onToolRan),
+        runner = ToolRunner(tools, warningApprove(gate, suspicion), onToolRan = onToolRan),
         maxSteps = maxSteps
     )
 }

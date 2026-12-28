@@ -542,6 +542,14 @@ private fun NoteRowCard(note: Note, onClick: () -> Unit) {
                         )
                     }
                 }
+                if (com.ai1.models.looksLikeOrders("${note.title} ${note.text}")) {
+                    Text(
+                        text = "⚠ Looks like it gives orders",
+                        fontSize = 11.sp,
+                        color = Color(0xFFB3541E),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }

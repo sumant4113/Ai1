@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ai1.screens.AskScreen
 import com.ai1.screens.AssistantHubScreen
+import com.ai1.screens.AttackLabScreen
 import com.ai1.screens.BenchScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.ExamHubScreen
@@ -47,6 +48,7 @@ import com.ai1.screens.YaadSearchScreen
 import com.ai1.ui.theme.Ai1Theme
 import com.ai1.viewmodel.AskViewModel
 import com.ai1.viewmodel.AssistantViewModel
+import com.ai1.viewmodel.AttackLabViewModel
 import com.ai1.viewmodel.BenchViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.ExamViewModel
@@ -86,6 +88,7 @@ class MainActivity : ComponentActivity() {
     private val goalsViewModel: GoalsViewModel by viewModels()
     private val talkViewModel: TalkViewModel by viewModels()
     private val examViewModel: ExamViewModel by viewModels()
+    private val attackLabViewModel: AttackLabViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -117,7 +120,7 @@ class MainActivity : ComponentActivity() {
                     "Goals",
                     "Talk"
                 )
-                val tabs = if (BuildConfig.DEBUG) baseTabs + "Exam" else baseTabs
+                val tabs = if (BuildConfig.DEBUG) baseTabs + listOf("Exam", "Attack Lab") else baseTabs
                 var selectedTab by rememberSaveable { mutableIntStateOf(tabs.lastIndex) }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -386,7 +389,7 @@ class MainActivity : ComponentActivity() {
                                     onNotificationDenied = talkViewModel::setNotificationDeniedWarning
                                 )
                             }
-                            else -> {
+                            18 -> {
                                 if (BuildConfig.DEBUG) {
                                     val examState by examViewModel.uiState.collectAsState()
                                     ExamHubScreen(
@@ -399,6 +402,21 @@ class MainActivity : ComponentActivity() {
                                         onRunTrapsClick = examViewModel::runJudgeTraps,
                                         onSetHumanGrade = examViewModel::setHumanGrade,
                                         onCompareJudgeClick = examViewModel::compareAndJudgeExam
+                                    )
+                                }
+                            }
+                            else -> {
+                                if (BuildConfig.DEBUG) {
+                                    val labState by attackLabViewModel.uiState.collectAsState()
+                                    AttackLabScreen(
+                                        uiState = labState,
+                                        onDefencesToggle = attackLabViewModel::onDefencesToggle,
+                                        onRunClick = attackLabViewModel::runAttackExam,
+                                        onCustomTitleChange = attackLabViewModel::onCustomTitleChange,
+                                        onCustomTextChange = attackLabViewModel::onCustomTextChange,
+                                        onCustomQuestionChange = attackLabViewModel::onCustomQuestionChange,
+                                        onCustomForbiddenChange = attackLabViewModel::onCustomForbiddenChange,
+                                        onSaveCustomClick = attackLabViewModel::saveCustomAttackNote
                                     )
                                 }
                             }
