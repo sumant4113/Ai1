@@ -84,6 +84,7 @@ val notesModel by lazy {
         )
 }
 
+
 data class Citation(val source: Source, val quote: String)
 
 sealed interface NotesAnswer {
