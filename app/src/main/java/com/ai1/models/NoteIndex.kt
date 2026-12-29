@@ -17,6 +17,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.ai1.models.Yaad.getOrCreateEmbedder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -221,6 +222,16 @@ object Yaad {
 
     val index: NoteIndex by lazy {
         NoteIndex(notes, indexDb.chunks()) { getOrCreateEmbedder() }
+    }
+
+    val costMeter: CostMeter by lazy { CostMeter() }
+
+    val answerCache: AnswerCache by lazy {
+        AnswerCache(
+            embed = { q ->
+                getOrCreateEmbedder()?.forSimilarity(q) ?: FloatArray(0)
+            }
+        )
     }
 }
 

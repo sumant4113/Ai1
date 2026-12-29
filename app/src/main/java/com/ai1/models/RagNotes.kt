@@ -5,8 +5,10 @@ import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.RequestOptions
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ThinkingLevel
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import org.json.JSONObject
 
 data class Source(val number: Int, val note: Note, val text: String)
@@ -79,6 +81,8 @@ val notesModel by lazy {
                 temperature = 0f
                 responseMimeType = "application/json"
                 responseSchema = answerSchema
+                maxOutputTokens = 300
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MINIMAL }
             },
             requestOptions = RequestOptions(timeoutInMillis = 30_000)
         )

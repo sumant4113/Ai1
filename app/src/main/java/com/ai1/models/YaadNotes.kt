@@ -132,13 +132,17 @@ val photoReader by lazy {
         )
 }
 
-suspend fun askAboutPhoto(photo: Bitmap): GenerateContentResponse =
-    photoReader.generateContent(
+suspend fun askAboutPhoto(photo: Bitmap): GenerateContentResponse {
+    Yaad.costMeter.check()
+    val reply = photoReader.generateContent(
         content {
             image(photo)
             text("Today is ${LocalDate.now()}. Turn this photo into a note.")
         }
     )
+    reply.usageMetadata?.let { Yaad.costMeter.record(it.cost("photo", "gemini-3.5-flash-lite")) }
+    return reply
+}
 
 // ---------------- Step 5: Parse & Validate ----------------
 

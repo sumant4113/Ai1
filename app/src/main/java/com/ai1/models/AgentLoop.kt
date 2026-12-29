@@ -249,8 +249,7 @@ fun newAgent(
         if (extraVoiceRules.isNotBlank()) "\n\n$extraVoiceRules" else ""
     val chat = toolModel(tools, rules).startChat()
     return Agent(
-        brain = GeminiBrain(chat),
+        brain = MeteredGeminiBrain(chat, Yaad.costMeter),
         runner = ToolRunner(tools, warningApprove(gate, suspicion), onToolRan = onToolRan),
         maxSteps = maxSteps
-    )
-}
+    )}

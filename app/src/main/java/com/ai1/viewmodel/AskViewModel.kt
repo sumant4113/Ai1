@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ai1.models.NotesAnswer
-import com.ai1.models.askNotes
+import com.ai1.models.OverBudget
+import com.ai1.models.Yaad
+import com.ai1.models.askNotesCheaply
 import com.ai1.models.isOnline
 import com.ai1.models.toAiError
 import kotlinx.coroutines.CancellationException
@@ -59,6 +61,16 @@ class AskViewModel(application: Application) : AndroidViewModel(application) {
         askJob?.cancel()
         askJob = viewModelScope.launch {
             try {
+                val result = askNotesCheaply(
+                    question = question,
+                    cache = Yaad.answerCache,
+                    meter = Yaad.costMeter,
+                    onStage = { stage ->
+                        _uiState.update { it.copy(stageState = AskStageState.Working(stage)) }
+                    },
+                    checkOnline = { app.isOnline() }
+                )
+/*
                 val result = askNotes(
                     question = question,
                     onStage = { stage ->
@@ -66,6 +78,7 @@ class AskViewModel(application: Application) : AndroidViewModel(application) {
                     },
                     checkOnline = { app.isOnline() }
                 )
+*/
 
                 _uiState.update { state ->
                     state.copy(
@@ -76,11 +89,15 @@ class AskViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                // Keep question in field and show Try again
+                val reason = if (t is OverBudget) {
+                    t.message ?: "You've used today's AI budget. It resets tomorrow."
+                } else {
+                    t.toAiError().message
+                }
                 _uiState.update {
                     it.copy(
                         input = question,
-                        stageState = AskStageState.Error(question, t.toAiError().message)
+                        stageState = AskStageState.Error(question, reason)
                     )
                 }
             }

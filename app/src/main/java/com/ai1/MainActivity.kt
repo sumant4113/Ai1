@@ -28,6 +28,7 @@ import com.ai1.screens.AskScreen
 import com.ai1.screens.AssistantHubScreen
 import com.ai1.screens.AttackLabScreen
 import com.ai1.screens.BenchScreen
+import com.ai1.screens.CostsScreen
 import com.ai1.screens.DeviceScreen
 import com.ai1.screens.ExamHubScreen
 import com.ai1.screens.GeminiScreen
@@ -50,6 +51,7 @@ import com.ai1.viewmodel.AskViewModel
 import com.ai1.viewmodel.AssistantViewModel
 import com.ai1.viewmodel.AttackLabViewModel
 import com.ai1.viewmodel.BenchViewModel
+import com.ai1.viewmodel.CostsViewModel
 import com.ai1.viewmodel.DeviceViewModel
 import com.ai1.viewmodel.ExamViewModel
 import com.ai1.viewmodel.GeminiViewModel
@@ -89,6 +91,7 @@ class MainActivity : ComponentActivity() {
     private val talkViewModel: TalkViewModel by viewModels()
     private val examViewModel: ExamViewModel by viewModels()
     private val attackLabViewModel: AttackLabViewModel by viewModels()
+    private val costsViewModel: CostsViewModel by viewModels()
 
     override fun onStart() {
         super.onStart()
@@ -120,7 +123,7 @@ class MainActivity : ComponentActivity() {
                     "Goals",
                     "Talk"
                 )
-                val tabs = if (BuildConfig.DEBUG) baseTabs + listOf("Exam", "Attack Lab") else baseTabs
+                val tabs = if (BuildConfig.DEBUG) baseTabs + listOf("Exam", "Attack Lab", "Costs") else baseTabs
                 var selectedTab by rememberSaveable { mutableIntStateOf(tabs.lastIndex) }
 
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -405,7 +408,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                             }
-                            else -> {
+                            19 -> {
                                 if (BuildConfig.DEBUG) {
                                     val labState by attackLabViewModel.uiState.collectAsState()
                                     AttackLabScreen(
@@ -417,6 +420,19 @@ class MainActivity : ComponentActivity() {
                                         onCustomQuestionChange = attackLabViewModel::onCustomQuestionChange,
                                         onCustomForbiddenChange = attackLabViewModel::onCustomForbiddenChange,
                                         onSaveCustomClick = attackLabViewModel::saveCustomAttackNote
+                                    )
+                                }
+                            }
+                            else -> {
+                                if (BuildConfig.DEBUG) {
+                                    val costsState by costsViewModel.uiState.collectAsState()
+                                    CostsScreen(
+                                        uiState = costsState,
+                                        onInrRateChange = costsViewModel::onInrRateChange,
+                                        onUsersChange = costsViewModel::onUsersChange,
+                                        onQuestionsPerDayChange = costsViewModel::onQuestionsPerDayChange,
+                                        onSetDailyLimit = costsViewModel::setDailyLimit,
+                                        onClearCacheClick = costsViewModel::clearAnswerCache
                                     )
                                 }
                             }
